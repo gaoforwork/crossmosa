@@ -10,6 +10,7 @@
 
 #include "CrossPointSettings.h"
 #include "MappedInputManager.h"
+#include "SdCardFontSystem.h"
 #include "activities/ActivityManager.h"
 #include "activities/home/BookshelfActivity.h"
 #include "activities/util/ConfirmationActivity.h"
@@ -21,7 +22,8 @@
 
 namespace {
 constexpr unsigned long GO_HOME_MS = 1000;
-constexpr size_t NAME_BUFFER_SIZE = 500;
+// Leave room for a maximum-length UTF-8 filename plus its null terminator.
+constexpr size_t NAME_BUFFER_SIZE = 255 * 4 + 1;
 }  // namespace
 
 void FileBrowserActivity::loadFiles() {
@@ -69,6 +71,10 @@ void FileBrowserActivity::loadFiles() {
 
 void FileBrowserActivity::onEnter() {
   Activity::onEnter();
+
+  // Register the selected SD font as a fallback for CJK glyphs in UI text,
+  // including folder names and file-list titles.
+  sdFontSystem.ensureLoaded(renderer);
 
   fileNameBuffer = makeUniqueNoThrow<char[]>(NAME_BUFFER_SIZE);
   if (!fileNameBuffer) {
